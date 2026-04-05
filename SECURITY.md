@@ -83,3 +83,5 @@ We are highly interested in reports regarding:
 ## Bug Bounties
 
 ARKIS is a labor of love and an open-source initiative. There is currently no bug bounty program and no budget for paid reports. Please still disclose responsibly so we can secure the engine for the community. The best way to help the project right now is by responsibly disclosing and submitting PRs.
+
+<!-- Update iteration 2: 20260405_160718 -->
