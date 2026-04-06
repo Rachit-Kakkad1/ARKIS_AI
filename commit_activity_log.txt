@@ -29,3 +29,4 @@
 29 - Test: Added basic integration tests for IPC events
 30 - Feat: Set up HuggingFace Inference API bridge
 31 - Fix: Handled empty clipboard exception gracefully
+32 - Chore: Cleanup abandoned python-bridge code
