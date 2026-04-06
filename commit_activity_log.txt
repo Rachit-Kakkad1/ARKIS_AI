@@ -11,3 +11,4 @@
 11 - Feat: Added Google Gemini SDK integration
 12 - Refactor: Cleaned up window-manager utility functions
 13 - Chore: Configured ESLint and Prettier formatting
+14 - Feat: Initial setup of Nut.js for system control
