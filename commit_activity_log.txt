@@ -5,3 +5,4 @@
 5 - Feat: Added system resource monitoring layout
 6 - Refactor: Moved logic to specialized controller classes
 7 - Docs: Added introductory README structure
+8 - Feat: Connected local SQLite/VectorDB prototype
