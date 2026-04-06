@@ -34,3 +34,4 @@
 34 - Refactor: Abstracted file reading to document-parser utils
 35 - Docs: Added architecture overview and capabilities draft
 36 - Feat: Configured persistent local storage with electron-store
+37 - Fix: Fixed double-render issue in React DevMode
