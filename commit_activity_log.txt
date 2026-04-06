@@ -1,0 +1,1 @@
+1 - Init: Project scaffolding with Electron and React
