@@ -2,3 +2,4 @@
 2 - Feat: Integrated basic IPC communication
 3 - Fix: Main window dimensions and frameless setup
 4 - Chore: Update package.json scripts for Vite
+5 - Feat: Added system resource monitoring layout
