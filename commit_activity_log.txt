@@ -25,3 +25,4 @@
 25 - Feat: Support for local face-api.js loading
 26 - Fix: Corrected bounding box coordinates for screenshots
 27 - Style: Added subtle animations to chat bubbles
+28 - Perf: Implemented caching for vector embeddings
