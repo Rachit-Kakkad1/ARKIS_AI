@@ -49,3 +49,4 @@
 49 - Perf: Lazy loaded Tesseract.js to improve startup time
 50 - Test: Mocked heavy external APIs for faster CI
 51 - Feat: Setup automatic logging of critical system events
+52 - Fix: Resolved memory leak during repeated AI queries
