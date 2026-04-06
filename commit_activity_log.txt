@@ -23,3 +23,4 @@
 23 - Refactor: De-coupled Groq SDK to standalone module
 24 - Docs: Described AI fallback logic and model priority
 25 - Feat: Support for local face-api.js loading
+26 - Fix: Corrected bounding box coordinates for screenshots
