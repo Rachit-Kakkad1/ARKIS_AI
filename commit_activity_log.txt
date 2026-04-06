@@ -17,3 +17,4 @@
 17 - Perf: Optimized initial loading state for heavy models
 18 - Style: Refined typography and spacing on Main layout
 19 - Feat: Added Puppeteer stealth plugin support
+20 - Fix: Fixed cross-origin issue in Vite dev server
