@@ -9,3 +9,4 @@
 9 - Fix: Suppressed Electron security warnings in dev mode
 10 - Style: Implemented glassmorphism base theme
 11 - Feat: Added Google Gemini SDK integration
+12 - Refactor: Cleaned up window-manager utility functions
