@@ -43,3 +43,4 @@
 43 - Feat: Auto-updater foundation for Electron application
 44 - Refactor: Improved state management with Zustand
 45 - Docs: Outlined future web-intelligence capabilities
+46 - Feat: Added PDF parsing using pdf-parse and Mammoth
