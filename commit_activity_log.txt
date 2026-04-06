@@ -47,3 +47,4 @@
 47 - Fix: Corrected path resolution issues after unpack
 48 - Style: Refined syntax highlighting for code responses
 49 - Perf: Lazy loaded Tesseract.js to improve startup time
+50 - Test: Mocked heavy external APIs for faster CI
