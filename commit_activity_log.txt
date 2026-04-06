@@ -46,3 +46,4 @@
 46 - Feat: Added PDF parsing using pdf-parse and Mammoth
 47 - Fix: Corrected path resolution issues after unpack
 48 - Style: Refined syntax highlighting for code responses
+49 - Perf: Lazy loaded Tesseract.js to improve startup time
