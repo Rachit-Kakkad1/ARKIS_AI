@@ -19,3 +19,4 @@
 19 - Feat: Added Puppeteer stealth plugin support
 20 - Fix: Fixed cross-origin issue in Vite dev server
 21 - Chore: Upgraded Tailwind to version 4 preview
+22 - Feat: Implemented drag and drop file parsing
