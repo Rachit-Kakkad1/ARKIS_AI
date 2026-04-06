@@ -21,3 +21,4 @@
 21 - Chore: Upgraded Tailwind to version 4 preview
 22 - Feat: Implemented drag and drop file parsing
 23 - Refactor: De-coupled Groq SDK to standalone module
+24 - Docs: Described AI fallback logic and model priority
