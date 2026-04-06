@@ -1,2 +1,3 @@
 1 - Init: Project scaffolding with Electron and React
 2 - Feat: Integrated basic IPC communication
+3 - Fix: Main window dimensions and frameless setup
