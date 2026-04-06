@@ -15,3 +15,4 @@
 15 - Fix: Handled edge cases in desktop automation focus
 16 - Feat: Added basic volume check and toggle function
 17 - Perf: Optimized initial loading state for heavy models
+18 - Style: Refined typography and spacing on Main layout
