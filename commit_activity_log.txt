@@ -7,3 +7,4 @@
 7 - Docs: Added introductory README structure
 8 - Feat: Connected local SQLite/VectorDB prototype
 9 - Fix: Suppressed Electron security warnings in dev mode
+10 - Style: Implemented glassmorphism base theme
