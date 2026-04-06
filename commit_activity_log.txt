@@ -37,3 +37,4 @@
 37 - Fix: Fixed double-render issue in React DevMode
 38 - Style: Modernized scrollbars and inputs
 39 - Perf: Reduced overhead when spawning Puppeteer instances
+40 - Feat: Integrated Markdown rendering for AI responses
