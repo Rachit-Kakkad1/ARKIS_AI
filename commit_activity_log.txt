@@ -36,3 +36,4 @@
 36 - Feat: Configured persistent local storage with electron-store
 37 - Fix: Fixed double-render issue in React DevMode
 38 - Style: Modernized scrollbars and inputs
+39 - Perf: Reduced overhead when spawning Puppeteer instances
