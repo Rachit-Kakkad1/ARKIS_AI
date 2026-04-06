@@ -13,3 +13,4 @@
 13 - Chore: Configured ESLint and Prettier formatting
 14 - Feat: Initial setup of Nut.js for system control
 15 - Fix: Handled edge cases in desktop automation focus
+16 - Feat: Added basic volume check and toggle function
