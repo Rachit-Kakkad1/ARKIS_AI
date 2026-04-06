@@ -32,3 +32,4 @@
 32 - Chore: Cleanup abandoned python-bridge code
 33 - Feat: Connected Notion API for knowledge syncing
 34 - Refactor: Abstracted file reading to document-parser utils
+35 - Docs: Added architecture overview and capabilities draft
