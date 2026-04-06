@@ -24,3 +24,4 @@
 24 - Docs: Described AI fallback logic and model priority
 25 - Feat: Support for local face-api.js loading
 26 - Fix: Corrected bounding box coordinates for screenshots
+27 - Style: Added subtle animations to chat bubbles
