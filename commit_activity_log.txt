@@ -52,3 +52,4 @@
 52 - Fix: Resolved memory leak during repeated AI queries
 53 - Chore: Formatted and linted all TypeScript files
 54 - Feat: Included initial React Flow structure for intent graphs
+55 - Refactor: Merged duplicate prompt logic into prompt-builder
