@@ -38,3 +38,4 @@
 38 - Style: Modernized scrollbars and inputs
 39 - Perf: Reduced overhead when spawning Puppeteer instances
 40 - Feat: Integrated Markdown rendering for AI responses
+41 - Fix: Handled unhandled promise rejections in API calls
