@@ -6,7 +6,7 @@ If you believe you've found a legitimate security vulnerability in the ARKIS OS 
 
 Report vulnerabilities directly via email to the Lead Architect:
 
-- **gamerpandeyharsh@gmail.com**
+- **kakkadrachit1@gmail.com**
 
 Please allow up to 48 hours for an initial response. ARKIS is currently a solo-developed project, but all severe reports are triaged with the highest priority.
 
