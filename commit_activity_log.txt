@@ -41,3 +41,4 @@
 41 - Fix: Handled unhandled promise rejections in API calls
 42 - Chore: Updated gitignore with environmental caches
 43 - Feat: Auto-updater foundation for Electron application
+44 - Refactor: Improved state management with Zustand
