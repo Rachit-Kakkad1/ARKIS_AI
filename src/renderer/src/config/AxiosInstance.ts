@@ -1,6 +1,14 @@
 import { useAuthStore } from '@renderer/store/auth-store'
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 
+/**
+ * Runtime environment validation
+ */
+const BACKEND_URL = import.meta.env.VITE_BACKEND_KEY
+if (!BACKEND_URL) {
+  throw new Error('[ARKIS] Missing required env var: VITE_BACKEND_KEY')
+}
+
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   _retry?: boolean
 }
@@ -10,7 +18,8 @@ type QueueItem = {
 }
 
 const AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_BACKEND_KEY
+  baseURL: BACKEND_URL,
+  withCredentials: true
 })
 
 AxiosInstance.interceptors.request.use((config) => {
@@ -36,6 +45,44 @@ const processQueue = (error: any, token: string | null = null) => {
     }
   })
   queue = []
+}
+
+/**
+ * Helper to get refresh token from the secure store (main process).
+ * Falls back gracefully if electron IPC isn't available.
+ */
+async function getSecureRefreshToken(): Promise<string | null> {
+  try {
+    const electronAPI = (window as any).electron?.ipcRenderer
+    if (electronAPI) {
+      return (await electronAPI.invoke('secure-get-refresh-token')) || null
+    }
+  } catch {
+    // Ignore — running outside Electron (e.g., browser dev)
+  }
+  return null
+}
+
+async function setSecureRefreshToken(token: string): Promise<void> {
+  try {
+    const electronAPI = (window as any).electron?.ipcRenderer
+    if (electronAPI) {
+      await electronAPI.invoke('secure-set-refresh-token', token)
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+async function clearSecureRefreshToken(): Promise<void> {
+  try {
+    const electronAPI = (window as any).electron?.ipcRenderer
+    if (electronAPI) {
+      await electronAPI.invoke('secure-clear-refresh-token')
+    }
+  } catch {
+    // Ignore
+  }
 }
 
 AxiosInstance.interceptors.response.use(
@@ -66,20 +113,20 @@ AxiosInstance.interceptors.response.use(
       isRefreshing = true
 
       try {
-        const currentRefreshToken = localStorage.getItem('arkis_cloud_token')
+        const currentRefreshToken = await getSecureRefreshToken()
 
         if (!currentRefreshToken) {
-          throw new Error('No refresh token found in local storage.')
+          throw new Error('No refresh token found in secure storage.')
         }
 
-        const res = await axios.post(`${import.meta.env.VITE_BACKEND_KEY}/users/refresh-token`, {
+        const res = await axios.post(`${BACKEND_URL}/users/refresh-token`, {
           refreshToken: currentRefreshToken
         })
 
         const newAccessToken = res.data.accessToken
 
         if (res.data.refreshToken) {
-          localStorage.setItem('arkis_cloud_token', res.data.refreshToken)
+          await setSecureRefreshToken(res.data.refreshToken)
         }
 
         useAuthStore.getState().setAccessToken(newAccessToken)
@@ -94,7 +141,7 @@ AxiosInstance.interceptors.response.use(
         processQueue(err, null)
 
         useAuthStore.getState().logout()
-        localStorage.removeItem('arkis_cloud_token')
+        await clearSecureRefreshToken()
         window.location.hash = '#/login'
 
         return Promise.reject(err)
