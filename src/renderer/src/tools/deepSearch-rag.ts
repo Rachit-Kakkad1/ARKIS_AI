@@ -1,18 +1,17 @@
+/**
+ * Deep Research & Notion Tools
+ * =============================
+ * Keys are resolved internally by the Electron main process.
+ * The renderer NEVER handles raw API key values.
+ */
+
 export const runDeepResearch = async (query: string): Promise<string> => {
   try {
     window.dispatchEvent(new CustomEvent('deep-research-start', { detail: { query } }))
 
-    const tavilyKey = localStorage.getItem('arkis_tailvy_api_key') || ''
-    const notionKey = localStorage.getItem('arkis_notion_api_key') || ''
-    const notionDbId = localStorage.getItem('arkis_notion_db_id') || ''
-    const groqKey = localStorage.getItem('arkis_groq_api_key') || ''
-
+    // Keys are resolved by the main process from SecureStorage
     const result = await window.electron.ipcRenderer.invoke('execute-deep-research', {
-      query,
-      tavilyKey,
-      notionKey,
-      notionDbId,
-      groqKey
+      query
     })
 
     if (result.success) {
@@ -33,13 +32,8 @@ export const runDeepResearch = async (query: string): Promise<string> => {
 
 export const runReadNotion = async (): Promise<string> => {
   try {
-    const notionKey = localStorage.getItem('arkis_notion_api_key') || ''
-    const notionDbId = localStorage.getItem('arkis_notion_db_id') || ''
-
-    const result = await window.electron.ipcRenderer.invoke('read-notion-reports', {
-      notionKey,
-      notionDbId
-    })
+    // Keys are resolved by the main process from SecureStorage
+    const result = await window.electron.ipcRenderer.invoke('read-notion-reports', {})
 
     return result.success
       ? `Here are the latest Notion reports:\n${result.data}`
