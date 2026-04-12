@@ -29,22 +29,12 @@ export default function LiveCodingWidget() {
       setIsVisible(true)
       setIsGenerating(true)
 
-      const geminiKey = localStorage.getItem('arkis_custom_api_key') || ''
-
-      if (!geminiKey.trim()) {
-        setCode(
-          '// ❌ SYSTEM ERROR: Missing Gemini API Key.\n// Please configure it in the Command Center Vault (Settings Tab).'
-        )
-        setIsGenerating(false)
-        return
-      }
-
       setCode('// Initializing ARKIS Neural Forge...\n')
 
+      // Key is resolved by the main process from SecureStorage
       const result = await window.electron.ipcRenderer.invoke('start-live-coding', {
         prompt,
-        filename: file_name,
-        geminiKey
+        filename: file_name
       })
 
       if (result.success) setFilePath(result.filePath)
