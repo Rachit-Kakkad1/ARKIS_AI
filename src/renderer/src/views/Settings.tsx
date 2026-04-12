@@ -36,11 +36,11 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
   const [personality, setPersonality] = useState('')
   const [userName, setUserName] = useState(localStorage.getItem('arkis_user_name') || '')
 
-  const [geminiKey, setGeminiKey] = useState(localStorage.getItem('arkis_custom_api_key') || '')
-  const [groqKey, setGroqKey] = useState(localStorage.getItem('arkis_groq_api_key') || '')
-  const [hfKey, setHfKey] = useState(localStorage.getItem('arkis_hf_api_key') || '')
-  const [notionKey, setNotionKey] = useState(localStorage.getItem('arkis_notion_api_key') || '')
-  const [tailvyKey, setTailvyKey] = useState(localStorage.getItem('arkis_tailvy_api_key') || '')
+  const [geminiKey, setGeminiKey] = useState('')
+  const [groqKey, setGroqKey] = useState('')
+  const [hfKey, setHfKey] = useState('')
+  const [notionKey, setNotionKey] = useState('')
+  const [tailvyKey, setTailvyKey] = useState('')
 
   const [isSecurityUnlocked, setIsSecurityUnlocked] = useState(false)
   const [authPin, setAuthPin] = useState('')
@@ -61,6 +61,17 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
       window.electron.ipcRenderer
         .invoke('check-vault-status')
         .then((res) => setFaceCount(res?.faceCount || 0))
+    }
+
+    // Load key existence status (NOT the actual keys)
+    if (window.api?.getProviderStatus) {
+      window.api.getProviderStatus().then((status) => {
+        if (status.gemini) setGeminiKey('••••••••••••••••')
+        if (status.groq) setGroqKey('••••••••••••••••')
+        if (status.huggingface) setHfKey('••••••••••••••••')
+        if (status.notion) setNotionKey('••••••••••••••••')
+        if (status.tavily) setTailvyKey('••••••••••••••••')
+      })
     }
   }, [])
 
@@ -92,25 +103,34 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
   }
 
   const saveApiKeys = async () => {
-    localStorage.setItem('arkis_custom_api_key', geminiKey)
-    localStorage.setItem('arkis_groq_api_key', groqKey)
-    localStorage.setItem('arkis_hf_api_key', hfKey)
-    localStorage.setItem('arkis_notion_api_key', notionKey)
-    localStorage.setItem('arkis_tailvy_api_key', tailvyKey)
+    // Save ALL keys via secure IPC → Electron main → safeStorage
+    const keysToSave: { name: string; value: string }[] = [
+      { name: 'gemini', value: geminiKey },
+      { name: 'groq', value: groqKey },
+      { name: 'huggingface', value: hfKey },
+      { name: 'notion', value: notionKey },
+      { name: 'tavily', value: tailvyKey }
+    ]
 
-    if (window.electron?.ipcRenderer) {
-      try {
-        await window.electron.ipcRenderer.invoke('secure-save-keys', {
-          groqKey,
-          geminiKey
-        })
-      } catch (e) {
+    const errors: string[] = []
+
+    for (const key of keysToSave) {
+      // Skip masked/placeholder values (already saved)
+      if (!key.value || key.value === '••••••••••••••••' || key.value.trim().length < 10) continue
+
+      const result = await window.api.storeApiKey(key.name, key.value)
+      if (!result.success) {
+        errors.push(`${key.name}: ${result.error}`)
       }
     }
 
-    alert(
-      'All Neural Uplinks (API Keys) secured locally and in OS Vault. Restart AI modules to apply.'
-    )
+    if (errors.length > 0) {
+      alert(`Some keys failed to save:\n${errors.join('\n')}`)
+    } else {
+      alert(
+        'All Neural Uplinks (API Keys) secured in OS Vault. Restart AI modules to apply.'
+      )
+    }
   }
 
   const currentWordCount = personality
