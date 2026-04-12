@@ -91,9 +91,7 @@ export class GeminiLiveService {
   async connect(): Promise<void> {
     if (window.electron?.ipcRenderer) {
       const secureKeys = await window.electron.ipcRenderer.invoke('secure-get-keys')
-      this.apiKey = secureKeys?.geminiKey || localStorage?.getItem('arkis_custom_api_key') || ''
-    } else {
-      this.apiKey = localStorage.getItem('arkis_custom_api_key') || ''
+      this.apiKey = secureKeys?.geminiKey || ''
     }
 
     this.apiKey = this.apiKey.trim()
