@@ -1,4 +1,9 @@
-import { InferenceClient } from '@huggingface/inference'
+/**
+ * Image Generation Tool
+ * ======================
+ * API key is resolved by the Electron main process via SecureStorage.
+ * The renderer dispatches events for UI feedback but never touches raw keys.
+ */
 
 export const handleImageGeneration = async (prompt: string) => {
   const loadingEvent = new CustomEvent('image-gen', {
@@ -7,26 +12,16 @@ export const handleImageGeneration = async (prompt: string) => {
   window.dispatchEvent(loadingEvent)
 
   try {
-    const HF_API_KEY = localStorage.getItem('arkis_hf_api_key') || ''
+    // Invoke the main process which has access to the HuggingFace key
+    const result = await window.electron.ipcRenderer.invoke('generate-image', { prompt })
 
-    if (!HF_API_KEY.trim()) {
-      throw new Error(
-        'Missing Hugging Face API Key. Please enter it in the Command Center Vault (Settings Tab).'
-      )
+    if (!result.success) {
+      throw new Error(result.error || 'Image generation failed')
     }
-
-    const client = new InferenceClient(HF_API_KEY)
-
-    const imageBlob: any = await client.textToImage({
-      model: 'black-forest-labs/FLUX.1-schnell',
-      inputs: prompt
-    })
-
-    const imageUrl = URL.createObjectURL(imageBlob)
 
     const successEvent = new CustomEvent('image-gen', {
       detail: {
-        url: imageUrl,
+        url: result.url,
         prompt: prompt,
         loading: false,
         error: false
@@ -36,7 +31,6 @@ export const handleImageGeneration = async (prompt: string) => {
 
     return `Visual generated successfully using FLUX.`
   } catch (e: any) {
-
     let errorMessage = e.message
 
     if (errorMessage.includes('503') || errorMessage.includes('loading')) {
