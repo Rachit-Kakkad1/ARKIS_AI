@@ -4,13 +4,12 @@ import {
   app,
   screen,
   globalShortcut,
-  clipboard,
-  safeStorage
+  clipboard
 } from 'electron'
 import { keyboard, Key } from '@nut-tree-fork/nut-js'
 import path from 'path'
 import fs from 'fs/promises'
-import fsSync from 'fs'
+import { SecureStorage } from '../secureStorage'
 
 let phantomWindow: BrowserWindow | null = null
 
@@ -205,20 +204,7 @@ export default function registerPhantomKeyboard() {
   ipcMain.on('phantom-execute-stream', async (event, promptText) => {
     if (!event) return
     try {
-      let apiKey = ''
-      const secureConfigPath = path.join(app.getPath('userData'), 'arkis_secure_vault.json')
-
-      if (fsSync.existsSync(secureConfigPath)) {
-        try {
-          const data = JSON.parse(fsSync.readFileSync(secureConfigPath, 'utf8'))
-          if (safeStorage.isEncryptionAvailable()) {
-            apiKey = safeStorage.decryptString(Buffer.from(data.gemini, 'base64'))
-          } else {
-            apiKey = Buffer.from(data.gemini, 'base64').toString('utf8')
-          }
-        } catch (e) {
-        }
-      }
+      const apiKey = SecureStorage.getKey('gemini') || ''
 
       if (!apiKey || apiKey.trim() === '') {
         if (phantomWindow) {
