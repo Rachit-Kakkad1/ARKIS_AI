@@ -41,6 +41,39 @@ class SystemErrorBoundary extends React.Component<
 
 let isSessionUnlocked = false
 
+/**
+ * Secure token persistence via Electron main process.
+ * Tokens are stored in safeStorage, NOT localStorage.
+ */
+const SecureTokenStore = {
+  async getRefreshToken(): Promise<string | null> {
+    if (electronAPI) {
+      try {
+        const result = await electronAPI.invoke('secure-get-refresh-token')
+        return result || null
+      } catch {
+        return null
+      }
+    }
+    return null
+  },
+
+  async setRefreshToken(token: string): Promise<void> {
+    if (electronAPI) {
+      await electronAPI.invoke('secure-set-refresh-token', token)
+    }
+  },
+
+  async clearRefreshToken(): Promise<void> {
+    if (electronAPI) {
+      await electronAPI.invoke('secure-clear-refresh-token')
+    }
+  }
+}
+
+// Export for use by AxiosInstance and AuthToken
+export { SecureTokenStore }
+
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const [status, setStatus] = useState<'checking' | 'authorized'>('checking')
   const navigate = useNavigate()
@@ -52,14 +85,16 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   useEffect(() => {
     const verifyAccess = async () => {
       try {
-        if (!accessToken && !localStorage.getItem('arkis_cloud_token')) {
+        const storedRefreshToken = await SecureTokenStore.getRefreshToken()
+
+        if (!accessToken && !storedRefreshToken) {
           navigate('/login', { replace: true })
           return
         }
 
         const userRes = await AxiosInstance.get('/users/me')
         if (userRes.status !== 200) throw new Error('Cloud Auth Failed')
-          
+
 
 
         if (!isSessionUnlocked && location.pathname !== '/lock') {
@@ -89,8 +124,8 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
 }
 
 const PublicRoute = ({ children }: { children: JSX.Element }) => {
-  const accessToken =
-    useAuthStore((state) => state.accessToken) || localStorage.getItem('arkis_cloud_token')
+  const accessToken = useAuthStore((state) => state.accessToken)
+  // For public route, we only check in-memory token (fast path)
   return accessToken ? <Navigate to="/" replace /> : children
 }
 
@@ -99,7 +134,7 @@ const AppRouter = () => {
 
   useEffect(() => {
     if (electronAPI) {
-      electronAPI.on('oauth-callback', (_event: any, url: string) => {
+      electronAPI.on('oauth-callback', async (_event: any, url: string) => {
         try {
           const urlObj = new URL(url.replace('arkis://', 'http://localhost/'))
 
@@ -107,7 +142,8 @@ const AppRouter = () => {
           const accessToken = urlObj.searchParams.get('accessToken')
 
           if (refreshToken && accessToken) {
-            localStorage.setItem('arkis_cloud_token', refreshToken)
+            // Store refresh token securely in main process
+            await SecureTokenStore.setRefreshToken(refreshToken)
             useAuthStore.getState().setAccessToken(accessToken)
 
             navigate('/')
