@@ -1,3 +1,9 @@
+/**
+ * Semantic Search API
+ * ====================
+ * Keys are resolved internally by the Electron main process.
+ */
+
 export const runIndexDirectory = async (folderPath: string) => {
   try {
     window.dispatchEvent(
@@ -20,15 +26,8 @@ export const runSmartSearch = async (query: string) => {
       new CustomEvent('semantic-start', { detail: { mode: 'Search', target: query } })
     )
 
-    const groqKey = localStorage.getItem('arkis_groq_api_key') || ''
-
-    if (!groqKey.trim()) {
-      throw new Error(
-        'Missing Groq API Key. Please update it in the Command Center Vault (Settings Tab).'
-      )
-    }
-
-    const result = await window.electron.ipcRenderer.invoke('search-files', { query, groqKey })
+    // Key is resolved by the main process from SecureStorage
+    const result = await window.electron.ipcRenderer.invoke('search-files', { query })
 
     window.dispatchEvent(
       new CustomEvent('semantic-done', { detail: { success: !result.includes('❌'), result } })
