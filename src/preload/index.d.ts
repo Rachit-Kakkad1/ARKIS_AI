@@ -9,6 +9,17 @@ declare global {
         on(channel: string, func: (...args: any[]) => void): () => void
       }
     }
-    api: unknown
+    api: {
+      storeApiKey: (
+        keyName: string,
+        value: string
+      ) => Promise<{ success: boolean; error?: string }>
+      deleteApiKey: (keyName: string) => Promise<{ success: boolean }>
+      getProviderStatus: () => Promise<Record<string, boolean>>
+      invokeAI: (
+        provider: string,
+        payload: Record<string, unknown>
+      ) => Promise<{ success: boolean; data?: any; error?: string }>
+    }
   }
 }
