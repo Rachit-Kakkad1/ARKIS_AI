@@ -4,7 +4,7 @@
   "description": "ARKIS is not another chatbot you type at. It is an intelligent Voice-First Operating Layer that gives you complete, hands-free authority over your digital environment. It lives on your desktop, watches your workflow, and executes your intent instantly.",
   "main": "./out/main/index.js",
   "author": "Harsh Pandey",
-  "homepage": "https://arkisaiw.vercel.app",
+  "homepage": "http://localhost:3000",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
