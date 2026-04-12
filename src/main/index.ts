@@ -6,13 +6,13 @@ import {
   desktopCapturer,
   globalShortcut,
   screen,
-  session,
-  safeStorage
+  session
 } from 'electron'
 import path, { join } from 'path'
 import fs from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { SecureStorage, ALLOWED_KEY_NAMES, AllowedKeyName } from './secureStorage'
 
 import registerIpcHandlers from './logic/arkis-memory-save'
 import registerSystemHandlers from './logic/get-system-info'
@@ -47,6 +47,7 @@ import registerScreenPeeler from './handlers/ScreenPeeler-handler'
 import registerPhantomKeyboard from './handlers/PhantomControl-handler'
 import registerSecurityVault from './security/Security'
 import registerLockSystem from './security/lock-system'
+import { initializeBrain, registerBrainHandlers } from './brain'
 
 app.commandLine.appendSwitch('use-fake-ui-for-media-stream')
 
@@ -66,8 +67,6 @@ if (!gotTheLock) {
 let mainWindow: BrowserWindow | null = null
 let isOverlayMode = false
 
-const secureConfigPath = join(app.getPath('userData'), 'arkis_secure_vault.json')
-
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -82,7 +81,10 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
       backgroundThrottling: false,
-      webSecurity: false
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false
     }
   })
 
@@ -100,6 +102,17 @@ function createWindow(): void {
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+
+  // ── Navigation Guard: prevent renderer from navigating to arbitrary origins ──
+  const allowedOrigins = [
+    process.env['ELECTRON_RENDERER_URL'] || 'http://localhost:5173',
+    'file://'
+  ]
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!allowedOrigins.some((origin) => url.startsWith(origin!))) {
+      event.preventDefault()
+    }
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -153,64 +166,105 @@ function toggleOverlayMode() {
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.electron')
 
-  ipcMain.handle('secure-save-keys', async (_, { groqKey, geminiKey }) => {
+  // ══════════════════════════════════════════════════════════════════════
+  // SECURE KEY MANAGEMENT IPC HANDLERS (validated, whitelisted)
+  // ══════════════════════════════════════════════════════════════════════
+
+  ipcMain.handle('secure-store-key', async (_, { keyName, value }) => {
     try {
-      let groqEncrypted, geminiEncrypted
-
-      if (safeStorage.isEncryptionAvailable()) {
-        groqEncrypted = safeStorage.encryptString(groqKey).toString('base64')
-        geminiEncrypted = safeStorage.encryptString(geminiKey).toString('base64')
-      } else {
-        groqEncrypted = Buffer.from(groqKey).toString('base64')
-        geminiEncrypted = Buffer.from(geminiKey).toString('base64')
+      // ── Strict whitelist validation ──
+      if (!ALLOWED_KEY_NAMES.includes(keyName as AllowedKeyName)) {
+        return { success: false, error: `Invalid key type: ${keyName}` }
+      }
+      if (typeof value !== 'string' || value.trim().length < 10) {
+        return { success: false, error: 'Invalid key format (too short or wrong type)' }
       }
 
-      const secureData = {
-        groq: groqEncrypted,
-        gemini: geminiEncrypted
-      }
-
-      fs.writeFileSync(secureConfigPath, JSON.stringify(secureData))
+      SecureStorage.setKey(keyName as AllowedKeyName, value.trim())
       return { success: true }
     } catch (error: any) {
       return { success: false, error: error.message }
     }
   })
 
+  ipcMain.handle('secure-delete-key', async (_, keyName) => {
+    if (!ALLOWED_KEY_NAMES.includes(keyName as AllowedKeyName)) {
+      return { success: false, error: `Invalid key type: ${keyName}` }
+    }
+    SecureStorage.deleteKey(keyName as AllowedKeyName)
+    return { success: true }
+  })
+
+  ipcMain.handle('secure-get-provider-status', async () => {
+    // Returns { gemini: true/false, groq: true/false, ... }
+    // NEVER returns actual key values
+    return SecureStorage.getProviderStatus()
+  })
+
+  // ── Legacy compatibility: old handler name used by ScreenPeeler/PhantomControl ──
   ipcMain.handle('secure-get-keys', async () => {
-    if (!fs.existsSync(secureConfigPath)) return null
+    const geminiKey = SecureStorage.getKey('gemini')
+    const groqKey = SecureStorage.getKey('groq')
+    if (!geminiKey && !groqKey) return null
+    return { geminiKey, groqKey }
+  })
+
+  ipcMain.handle('check-keys-exist', () => {
+    return !!SecureStorage.getKey('gemini') || !!SecureStorage.getKey('groq')
+  })
+
+  // ══════════════════════════════════════════════════════════════════════
+  // SECURE REFRESH TOKEN HANDLERS (for OAuth session persistence)
+  // ══════════════════════════════════════════════════════════════════════
+
+  const REFRESH_TOKEN_STORE_KEY = 'refresh_token'
+
+  ipcMain.handle('secure-set-refresh-token', async (_, token: string) => {
+    if (typeof token !== 'string' || token.trim().length < 10) return
+    // Store using a special prefix to avoid collision with API keys
+    const { safeStorage: safeStor } = await import('electron')
+    const Store = (await import('electron-store')).default
+    const store = new Store()
+    const { createHash } = await import('crypto')
+    const storeKey =
+      'rt_' + createHash('sha256').update('arkis_refresh_token').digest('hex').slice(0, 16)
+
+    if (safeStor.isEncryptionAvailable()) {
+      const encrypted = safeStor.encryptString(token.trim())
+      store.set(storeKey, encrypted.toString('base64'))
+    } else {
+      store.set(storeKey, Buffer.from(token.trim()).toString('base64'))
+    }
+  })
+
+  ipcMain.handle('secure-get-refresh-token', async () => {
+    const { safeStorage: safeStor } = await import('electron')
+    const Store = (await import('electron-store')).default
+    const store = new Store()
+    const { createHash } = await import('crypto')
+    const storeKey =
+      'rt_' + createHash('sha256').update('arkis_refresh_token').digest('hex').slice(0, 16)
+
+    const data = store.get(storeKey) as string | undefined
+    if (!data) return null
+
     try {
-      const data = JSON.parse(fs.readFileSync(secureConfigPath, 'utf8'))
-      let groqKey, geminiKey
-
-      if (safeStorage.isEncryptionAvailable()) {
-        groqKey = safeStorage.decryptString(Buffer.from(data.groq, 'base64'))
-        geminiKey = safeStorage.decryptString(Buffer.from(data.gemini, 'base64'))
-      } else {
-        groqKey = Buffer.from(data.groq, 'base64').toString('utf8')
-        geminiKey = Buffer.from(data.gemini, 'base64').toString('utf8')
+      if (safeStor.isEncryptionAvailable()) {
+        return safeStor.decryptString(Buffer.from(data, 'base64'))
       }
-
-      return { groqKey, geminiKey }
-    } catch (err) {
+      return Buffer.from(data, 'base64').toString('utf8')
+    } catch {
       return null
     }
   })
 
-  ipcMain.handle('check-keys-exist', () => {
-    return fs.existsSync(secureConfigPath)
-  })
-
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-    const responseHeaders = { ...details.responseHeaders }
-    delete responseHeaders['content-security-policy']
-    delete responseHeaders['x-content-security-policy']
-    delete responseHeaders['access-control-allow-origin']
-
-    callback({
-      responseHeaders,
-      statusLine: details.statusLine
-    })
+  ipcMain.handle('secure-clear-refresh-token', async () => {
+    const Store = (await import('electron-store')).default
+    const store = new Store()
+    const { createHash } = await import('crypto')
+    const storeKey =
+      'rt_' + createHash('sha256').update('arkis_refresh_token').digest('hex').slice(0, 16)
+    store.delete(storeKey)
   })
 
   app.on('browser-window-created', (_, window) => {
@@ -262,6 +316,15 @@ app.whenReady().then(() => {
     const sources = await desktopCapturer.getSources({ types: ['screen'] })
     return sources[0]?.id
   })
+
+  registerBrainHandlers()
+  initializeBrain()
+    .then(() => {
+      console.log('[Brain] Phase 1 initialized successfully')
+    })
+    .catch((err) => {
+      console.error('[Brain] Initialization error:', err)
+    })
 
   createWindow()
 
