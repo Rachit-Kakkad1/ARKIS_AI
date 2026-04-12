@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAuthStore } from '../store/auth-store'
 import AxiosInstance from '../config/AxiosInstance'
+import { SecureTokenStore } from '../main'
 
 export default function AuthInitializer() {
   const setAccessToken = useAuthStore((s) => s.setAccessToken)
@@ -9,7 +10,7 @@ export default function AuthInitializer() {
   useEffect(() => {
     const init = async () => {
       try {
-        const storedRefreshToken = localStorage.getItem('arkis_cloud_token')
+        const storedRefreshToken = await SecureTokenStore.getRefreshToken()
 
         if (!storedRefreshToken) {
           setAccessToken(null)
@@ -24,11 +25,11 @@ export default function AuthInitializer() {
         setAccessToken(accessToken)
 
         if (res.data.refreshToken) {
-          localStorage.setItem('arkis_cloud_token', res.data.refreshToken)
+          await SecureTokenStore.setRefreshToken(res.data.refreshToken)
         }
       } catch (err) {
         setAccessToken(null)
-        localStorage.removeItem('arkis_cloud_token')
+        await SecureTokenStore.clearRefreshToken()
       } finally {
         if (setIsAuthInitialized) setIsAuthInitialized(true)
       }
