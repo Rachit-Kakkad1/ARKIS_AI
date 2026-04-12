@@ -1,11 +1,12 @@
+/**
+ * RAG Oracle Tool
+ * ================
+ * Keys are resolved internally by the Electron main process.
+ * The renderer NEVER handles raw API key values.
+ */
+
 export const ingestCodebase = async (dirPath: string): Promise<string> => {
   try {
-    const geminiKey = localStorage.getItem('arkis_custom_api_key') || ''
-
-    if (!geminiKey.trim()) {
-      throw new Error('Missing Gemini API Key. Please update it in the Command Center Vault.')
-    }
-
     window.dispatchEvent(new CustomEvent('oracle-ingest-start', { detail: { path: dirPath } }))
 
     const cleanupListener = window.electron.ipcRenderer.on(
@@ -16,9 +17,9 @@ export const ingestCodebase = async (dirPath: string): Promise<string> => {
       }
     )
 
+    // Keys are resolved by the main process from SecureStorage
     const result = await window.electron.ipcRenderer.invoke('ingest-codebase', {
-      dirPath,
-      geminiKey
+      dirPath
     })
 
     if (typeof cleanupListener === 'function') cleanupListener()
@@ -40,21 +41,11 @@ export const ingestCodebase = async (dirPath: string): Promise<string> => {
 
 export const consultOracle = async (query: string): Promise<string> => {
   try {
-    const geminiKey = localStorage.getItem('arkis_custom_api_key') || ''
-    const groqKey = localStorage.getItem('arkis_groq_api_key') || ''
-
-    if (!geminiKey.trim() || !groqKey.trim()) {
-      throw new Error(
-        'Missing Gemini or Groq API Keys. Please configure them in the Command Center.'
-      )
-    }
-
     window.dispatchEvent(new CustomEvent('oracle-thinking'))
 
+    // Keys are resolved by the main process from SecureStorage
     const result = await window.electron.ipcRenderer.invoke('consult-oracle', {
-      query,
-      geminiKey,
-      groqKey
+      query
     })
 
     if (result.success) {
