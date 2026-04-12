@@ -19,7 +19,7 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
         webPreferences: {
           nodeIntegration: false,
           contextIsolation: true,
-          webSecurity: false
+          webSecurity: true
         }
       })
 
